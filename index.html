@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pistes de Vars et Risoul</title>
-<meta name="claude:search" content="Plan des pistes interactif du domaine skiable Vars – Risoul (La Forêt Blanche). Carte en relief enneigé avec pistes par couleur, remontées et restaurants d'altitude ; on cherche une piste, on voit son profil, et on se situe par GPS ou en posant sa position. Autres noms : carte de ski, piste map, ski map.">
+<meta name="claude:search" content="Plan des pistes interactif du domaine skiable Vars – Risoul (La Forêt Blanche). Carte en relief enneigé avec pistes par couleur, remontées et restaurants d'altitude ; on cherche une piste, on voit son profil, et on se situe par GPS ou en posant sa position. On peut aussi former un groupe privé et voir où sont les autres. Autres noms : carte de ski, piste map, ski map.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>/* required styles */
 
@@ -736,6 +736,13 @@ button{cursor:pointer;border:0;background:none}
 .leaflet-container .leaflet-control-attribution{font:13px/1.4 Barlow,system-ui,sans-serif;background:#ffffffd0;color:#33415f}
 .leaflet-container .leaflet-control-attribution a{color:#0b4a94}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pp{pointer-events:auto!important}
+.pp b{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 1px 8px #000a;font:800 16px/1 Barlow,system-ui,sans-serif}
+.pp i{position:absolute;top:100%;left:50%;transform:translate(-50%,3px);font:700 13px/1 Barlow,system-ui,sans-serif;white-space:nowrap;background:#fff;color:#10203f;padding:3px 6px;border-radius:6px;box-shadow:0 1px 4px #0006}
+.pp.old{opacity:.6;filter:grayscale(.7)}
+#grp{display:flex;gap:8px;align-items:center;height:48px;padding:0 16px 0 13px;border-radius:24px;font-weight:700}
+#grp.live{color:#fff;background:#6d28d9}
+.in{display:block;width:100%;height:50px;margin:6px 0 4px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px}
 </style></head><body>
 <div id="map" aria-label="Carte des pistes"></div>
 <div id="top">
@@ -746,6 +753,7 @@ button{cursor:pointer;border:0;background:none}
 <svg id="pin" viewBox="0 0 44 44" fill="none" stroke="#e5007d" stroke-width="4" hidden aria-hidden="true"><circle cx="22" cy="22" r="13"/><path d="M22 0v14M22 30v14M0 22h14M30 22h14"/></svg>
 <div id="side">
  <div class="z card"><button id="zi" aria-label="Zoomer">+</button><button id="zo" aria-label="Dézoomer">−</button></div>
+ <button id="grp" class="card" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.500" cy="7.500" r="4"/><path d="M1 20c0-4.500 3-7 7.500-7s7.500 2.500 7.500 7z"/><circle cx="17" cy="8.500" r="3"/><path d="M17.500 20H23c0-3.800-2-6-5.500-6-.8 0-1.500.1-2.100.4 1.400 1.400 2.100 3.300 2.100 5.600z"/></svg><span id="gn">Groupe</span></button>
  <button id="gps"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 2.5 2 10.6l8.2 3.2 3.2 8.2z"/></svg><span>Où suis-je ?</span></button>
 </div>
 <section id="sheet" class="card" aria-live="polite" hidden></section>
@@ -862,7 +870,7 @@ $('qx').onclick=()=>{$('q').value='';search();$('q').focus()};
 // ---- position
 let me=null,watch=null,follow=false,placing=false,dotM=null,acc=null,first=true;
 const K=Math.cos(44.6*Math.PI/180)*111320;
-function near(gs){let best={d:1e9};for(const g of gs)for(let i=0;i<Math.max(1,g.length-1);i++){const a=g[i],b=g[i+1]||a,ax=(a[1]-me.lo)*K,ay=(a[0]-me.la)*111320,bx=(b[1]-me.lo)*K-ax,by=(b[0]-me.la)*111320-ay,l=bx*bx+by*by,t=l?Math.max(0,Math.min(1,-(ax*bx+ay*by)/l)):0,x=ax+t*bx,y=ay+t*by,d=Math.hypot(x,y);if(d<best.d)best={d,x,y}}return best}
+function near(gs,me_=me){const me=me_;let best={d:1e9};for(const g of gs)for(let i=0;i<Math.max(1,g.length-1);i++){const a=g[i],b=g[i+1]||a,ax=(a[1]-me.lo)*K,ay=(a[0]-me.la)*111320,bx=(b[1]-me.lo)*K-ax,by=(b[0]-me.la)*111320-ay,l=bx*bx+by*by,t=l?Math.max(0,Math.min(1,-(ax*bx+ay*by)/l)):0,x=ax+t*bx,y=ay+t*by,d=Math.hypot(x,y);if(d<best.d)best={d,x,y}}return best}
 const dir=n=>['nord','nord-est','est','sud-est','sud','sud-ouest','ouest','nord-ouest'][Math.round((Math.atan2(n.x,n.y)*180/Math.PI+360)%360/45)%8];
 let nl=[];
 function setFollow(v){follow=v;$('gps').classList.toggle('free',!!me&&!v)}
@@ -887,12 +895,12 @@ function here(){
   if(was=='me')sheet.scrollTop=top}
 function centre(z){const w=innerWidth>=760,h=w||sheet.hidden?0:sheet.offsetHeight,zz=z||map.getZoom(),p=map.project([me.la,me.lo],zz).add([w&&!sheet.hidden?-225:0,h/2-(w?0:50)]);map.setView(map.unproject(p,zz),zz,{animate:!calm})}
 function got(p){const c=p.coords;me={la:c.latitude,lo:c.longitude,ac:c.accuracy,hd:c.speed>.7&&c.heading>=0?c.heading:null};draw();
-  if(first||view=='me')here();
+  if(first&&view!='grp'||view=='me')here();push();if(view=='grp')group();
   if(first||follow){if(inside(me.la,me.lo)){centre(first?Math.max(15,map.getZoom()):0)}else if(first)setFollow(false)}first=false}
 function fail(e){$('gps').classList.remove('wait');if(me&&!me.man&&e.code!=1)return;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;
   const blocked=!navigator.geolocation||!isSecureContext||e.code==1;
   open(head('',blocked?'Le GPS est bloqué ici':'Pas encore de signal GPS',blocked?'Cette page n’a pas accès à votre position':'Réessayez à découvert, loin des bâtiments')+
-  (blocked?'<p>Si vous avez refusé l’accès, autorisez la localisation pour ce site dans les réglages du navigateur, puis réessayez. Dans l’application Claude, le GPS n’est pas disponible : posez votre position à la main.</p>':'')+
+  (blocked?'<p>Si vous avez refusé l’accès, autorisez la localisation pour ce site dans les réglages du navigateur, puis réessayez. Sinon, posez votre position à la main.</p>':'')+
   '<button class="btn m" data-a="place">Poser ma position</button><button class="btn" data-a="retry">Réessayer</button>','x')}
 function start(){if(!navigator.geolocation)return fail({code:1});$('gps').classList.add('wait');first=true;setFollow(true);
   if(watch!=null)navigator.geolocation.clearWatch(watch);
@@ -900,14 +908,109 @@ function start(){if(!navigator.geolocation)return fail({code:1});$('gps').classL
 $('gps').onclick=()=>{hi.clearLayers();if(placing)return;if(me){here();if(inside(me.la,me.lo)){setFollow(true);centre(Math.max(15,map.getZoom()))}if(watch==null&&!me.man)start()}else start()};
 function place(){if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null}hi.clearLayers();setFollow(false);
   open(head('','Où êtes-vous ?','Glissez la carte pour amener la cible sur votre position')+'<button class="btn m" data-a="set">Je suis ici</button><button class="btn" data-a="close">Annuler</button>','x');placing=true;$('pin').hidden=false}
-function setHere(){const c=map.getCenter();$('pin').hidden=true;placing=false;me={la:c.lat,lo:c.lng,ac:0,hd:null,man:1};draw();here();if(inside(me.la,me.lo)){setFollow(true);centre()}}
+function setHere(){const c=map.getCenter();$('pin').hidden=true;placing=false;me={la:c.lat,lo:c.lng,ac:0,hd:null,man:1};draw();here();push(1);if(inside(me.la,me.lo)){setFollow(true);centre()}}
 map.on('dragstart',()=>setFollow(false));
 map.on('click',()=>{if(!placing&&!sheet.hidden)close()});
-sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='close')close();if(a=='place')place();if(a=='set')setHere();if(a=='retry')start();if(b.dataset.n){const x=nl[b.dataset.n];x.k=='l'?lift(x.o):piste(x.o)}};
+sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='close')close();if(a=='place')place();if(a=='set')setHere();if(a=='retry')start();if(a&&a[0]=='g')gact(a);if(b.dataset.m)person(b.dataset.m);if(b.dataset.n){const x=nl[b.dataset.n];x.k=='l'?lift(x.o):piste(x.o)}};
 $('zi').onclick=()=>map.zoomIn(1);$('zo').onclick=()=>map.zoomOut(1);
 L.DomEvent.disableClickPropagation($('top'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!=null){navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(got,fail,{enableHighAccuracy:true,maximumAge:3000,timeout:25000})}});
 document.fonts?.ready.then(labels);
+
+// ---- groupe : positions partagées
+// La clé du groupe est dans le lien (#g=...), jamais envoyée au relais. Chaque position est chiffrée
+// en AES-GCM sur le téléphone ; les relais MQTT publics ne voient que des octets illisibles.
+const RELAIS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const VIE=6*3600; // secondes : au-delà, une position est oubliée
+const PAL=['#6d28d9','#00798c','#9a3412','#3f6212','#1e3a8a','#a21caf'];
+const st={get(k){try{return localStorage.getItem('pistes-'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('pistes-'+k):localStorage.setItem('pistes-'+k,v)}catch{}}};
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const te=new TextEncoder,td=new TextDecoder;
+let G=null,share=st.get('share')=='1',nom=st.get('nom')||'',lastPush=0,lastPos=null,seq=0;
+let moi=st.get('id');if(!/^[\w-]{12}$/.test(moi||'')){moi=b64(crypto.getRandomValues(new Uint8Array(9)));st.set('id',moi)}
+const others=new Map();
+const can=!!(crypto.subtle&&self.WebSocket&&isSecureContext)&&!/claude/.test(location.hostname);
+const link=()=>location.origin+location.pathname+'#g='+G.k;
+const fromHash=()=>(location.hash.match(/^#g=([\w-]{22})$/)||[])[1];
+const lib=()=>self.mqtt?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='mqtt.min.js';s.onload=ok;s.onerror=()=>{s.remove();ko()};document.head.append(s)});
+async function join(k){
+  if(G?.k==k)return;if(G)drop();
+  const g=G={k,cl:[]};st.set('g',k);history.replaceState(null,'','#g='+k);
+  const base=await crypto.subtle.importKey('raw',un64(k),'HKDF',false,['deriveBits','deriveKey']);
+  const h=i=>({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(16),info:te.encode(i)});
+  g.key=await crypto.subtle.deriveKey(h('cle'),base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  g.top='plan-pistes/'+b64(new Uint8Array(await crypto.subtle.deriveBits(h('salon'),base,128)))+'/';
+  badge();conn(g)}
+async function conn(g){
+  try{await lib()}catch{if(G==g)setTimeout(()=>G==g&&conn(g),8000);return}
+  if(G!=g||g.cl.length)return;
+  for(const u of RELAIS){const c=mqtt.connect(u,{protocolVersion:5,clean:true,keepalive:40,reconnectPeriod:4000,connectTimeout:12000,queueQoSZero:false});
+    c.on('connect',()=>{c.subscribe(g.top+'+');if(share)push(1);refresh()});
+    c.on('close',refresh);c.on('error',()=>{});
+    c.on('message',(t,p)=>recv(g,t,p));g.cl.push(c)}}
+function drop(){G.cl.forEach(c=>c.end(true));G=null;for(const o of others.values())o.mk?.remove();others.clear()}
+const live=()=>!!G?.cl.some(c=>c.connected);
+async function send(o){const g=G;if(!g?.key||!live())return false;
+  const id=moi,iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(id)},g.key,te.encode(JSON.stringify({...o,t:Date.now()})))),m=new Uint8Array(12+ct.length);
+  m.set(iv);m.set(ct,12);
+  await Promise.all(g.cl.filter(c=>c.connected).map(c=>new Promise(r=>{c.publish(g.top+id,m,{qos:0,retain:true,properties:{messageExpiryInterval:VIE}},()=>r());setTimeout(r,2000)})));return true}
+function push(force){
+  if(!G||!share||!me||!nom)return;const now=Date.now(),dt=now-lastPush,mv=lastPos?Math.hypot((me.la-lastPos[0])*111320,(me.lo-lastPos[1])*K):1e9;
+  if(!live()||!force&&(dt<8000||mv<12&&dt<60000))return;
+  lastPush=now;lastPos=[me.la,me.lo];send({n:nom,la:+me.la.toFixed(5),lo:+me.lo.toFixed(5),ac:Math.round(me.ac||0),man:me.man?1:0})}
+async function recv(g,topic,p){
+  const id=topic.slice(g.top.length);if(id==moi||!/^[\w-]{12}$/.test(id)||p.length<29||p.length>600)return;let o;
+  try{o=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:p.slice(0,12),additionalData:te.encode(id)},g.key,p.slice(12))))}catch{return}
+  if(G!=g||!Number.isFinite(o.t)||o.t>Date.now()+3e5)return;const old=others.get(id);if(old&&old.t>=o.t)return;
+  if(o.off){old?.mk?.remove();others.set(id,{t:o.t,off:1});return refresh()}
+  if(!Number.isFinite(o.la)||!Number.isFinite(o.lo)||Math.abs(o.la)>90||Math.abs(o.lo)>180)return;
+  if(!old&&others.size>=30)return;
+  others.set(id,{id,n:String(o.n||'?').slice(0,20),la:o.la,lo:o.lo,ac:+o.ac||0,man:!!o.man,t:o.t,mk:old?.mk,c:old?.c||PAL[others.size%PAL.length]});refresh()}
+const people=()=>[...others.values()].filter(o=>!o.off&&Date.now()-o.t<VIE*1000).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'à l’instant':m<60?'il y a '+m+' min':'il y a '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+function where(o){if(!inside(o.la,o.lo))return'hors du domaine';let b=null;for(const p of DATA.pistes)if(p.n){const n=near(p.g.map(s=>s[1]),o);if(!b||n.d<b.d)b={p,d:n.d}}return(b.d<Math.max(35,Math.min(o.ac,60))?'sur ':'près de ')+b.p.n}
+function badge(){$('grp').classList.toggle('live',!!(G&&share));const n=people().length;$('gn').textContent=G&&n?n+(n>1?' proches':' proche'):'Groupe'}
+function refresh(){
+  for(const o of others.values()){if(o.off)continue;const gone=Date.now()-o.t>=VIE*1000;if(gone){o.mk?.remove();o.mk=null;continue}
+    if(!o.mk){o.mk=L.marker([o.la,o.lo],{zIndexOffset:9000,title:o.n,alt:o.n}).on('click',()=>{if(!placing)person(o.id)})}
+    const old=Date.now()-o.t>6e5,h=`<b style="--c:${o.c}">${esc([...o.n][0].toUpperCase())}</b><i>${esc(o.n)}${old?' · '+ago(o.t).replace('il y a ',''):''}</i>`;
+    if(o.h!=h){o.h=h;o.mk.setIcon(L.divIcon({className:'pp'+(old?' old':''),iconSize:[34,34],html:h}))}
+    o.mk.setLatLng([o.la,o.lo]);if(!map.hasLayer(o.mk))o.mk.addTo(map)}
+  badge();if(view=='grp')group();if(view?.startsWith?.('p:'))person(view.slice(2),1)}
+setInterval(()=>{push();if(G)refresh()},15000);
+const far=o=>{if(!me)return'';const n=near([[[o.la,o.lo]]]);return{d:n.d,t:km(n.d),dir:dir(n)}};
+function group(){
+  if(!G)return open(head('','Se retrouver sur les pistes','Chacun voit où sont les autres sur la carte')+'<p>Créez un groupe, puis envoyez le lien à vos proches. Seules les personnes qui ont ce lien voient les positions.</p><button class="btn m" data-a="gnew">Créer un groupe</button>','grp');
+  if(!nom)return naming();
+  const ps=people(),top=view=='grp'?sheet.scrollTop:0;
+  open(head('','Votre groupe',(live()?(share?(me?'Votre position est partagée':'Recherche de votre position…'):'Votre position n’est pas partagée'):'Connexion en cours, il faut du réseau'))+
+   (ps.map(o=>{const f=far(o);return`<button class="row" data-m="${esc(o.id)}"><i class="dot" style="--c:${o.c}"></i><span><b>${esc(o.n)}</b><small>${esc(where(o))}, ${ago(o.t)}</small></span>${f?`<em>${f.t}</em>`:''}</button>`}).join('')||'<p>Personne d’autre pour l’instant. Envoyez le lien, vos proches apparaîtront ici dès qu’ils partageront leur position.</p>')+
+   `<div><button class="btn ${share?'m':''}" data-a="ginv">Inviter</button><button class="btn ${share?'':'m'}" data-a="${share?'gstop':'gshare'}">${share?'Ne plus partager':'Partager ma position'}</button><button class="btn" data-a="gname">${esc(nom)} : modifier</button><button class="btn" data-a="gquit">Quitter</button></div><p id="gmsg" class="note">La position s’envoie seulement quand la carte est ouverte à l’écran. Sinon, les autres voient la dernière connue, pendant 6 heures au plus.</p>`,'grp');
+  sheet.scrollTop=top}
+function naming(){open(head('',nom?'Votre prénom':'Rejoindre le groupe','Il s’affichera sur la carte des autres')+`<form id="gf"><label for="gi">Prénom</label><input class="in" id="gi" maxlength="20" autocomplete="given-name" value="${esc(nom)}" required><button class="btn m">${share||nom?'Enregistrer':'Partager ma position'}</button>${nom?'':'<button type="button" class="btn" data-a="gsee">Voir sans partager</button>'}</form><p class="note">Toute personne qui a le lien du groupe verra votre prénom et votre position. Vous pouvez arrêter à tout moment.</p>`,'x');
+  $('gf').onsubmit=e=>{e.preventDefault();const v=$('gi').value.trim();if(!v)return;const neuf=!nom;nom=v;st.set('nom',v);if(neuf)gact('gshare');else{push(1);group()}}}
+function person(id,keep){const o=others.get(id);if(!o||o.off)return keep?group():0;const f=far(o),top=sheet.scrollTop;
+  open(head(`<i class="dot" style="--c:${o.c}"></i>`,o.n,where(o)[0].toUpperCase()+where(o).slice(1)+', '+ago(o.t))+kv([...(f?[[f.t,'À vol d’oiseau, '+f.dir]]:[]),...(inside(o.la,o.lo)?[[nf.format(alt(o.la,o.lo))+' m','Altitude']]:[]),[o.man?'Manuelle':'± '+km(Math.max(5,o.ac)),'Position']])+'<button class="btn" data-a="gopen">Tout le groupe</button>','p:'+id);
+  if(keep)sheet.scrollTop=top;else{hi.clearLayers();fit(L.latLngBounds([[o.la,o.lo],[o.la,o.lo]]))}}
+async function invite(){const url=link();try{if(navigator.share)return await navigator.share({title:'Plan des pistes Vars',text:'Rejoins-moi sur la carte des pistes :',url})}catch(e){if(e.name=='AbortError')return}
+  let ok=1;try{await navigator.clipboard.writeText(url)}catch{ok=0}const m=$('gmsg');if(m)m.textContent=ok?'Lien copié, collez-le dans un message.':url}
+async function gact(a){
+  if(a=='gopen')group();if(a=='gname')naming();if(a=='ginv')invite();
+  if(a=='gnew'){await join(b64(crypto.getRandomValues(new Uint8Array(16))));group()}
+  if(a=='gsee'){nom=nom||'Invité';group()}
+  if(a=='gshare'){if(!st.get('nom'))return naming();share=true;st.set('share','1');view='grp';if(!me)start();else push(1);group();badge()}
+  if(a=='gstop'){share=false;st.set('share',null);await send({off:1});group();badge()}
+  if(a=='gquit'){open(head('','Quitter le groupe ?','Les autres ne verront plus votre position')+'<button class="btn m" data-a="gbye">Quitter</button><button class="btn" data-a="gopen">Annuler</button>','x')}
+  if(a=='gbye'){if(share)await send({off:1});share=false;st.set('share',null);st.set('g',null);if(G)drop();history.replaceState(null,'',location.pathname);close();badge()}}
+$('grp').onclick=()=>{hi.clearLayers();if(!placing)group()};
+if(can){$('grp').hidden=false;
+  const h=fromHash(),k=h||st.get('g');
+  if(h&&h!=st.get('g')&&share){share=false;st.set('share',null)} // nouveau groupe : on redemande l'accord
+  if(/^[\w-]{22}$/.test(k||''))join(k).then(()=>{if(share&&nom)start();else if(h)group()});
+  addEventListener('hashchange',()=>{const h=fromHash();if(h&&h!=G?.k){share=false;st.set('share',null);join(h).then(group)}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden||!G)return;G.cl.forEach(c=>{if(!c.connected)c.reconnect()});if(share){if(watch==null&&!me?.man)start();push(1)}refresh()})}
+
 }
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>
