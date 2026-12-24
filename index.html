@@ -694,7 +694,8 @@ button{cursor:pointer;border:0;background:none}
 .row b{display:block;font-weight:700}.row small{color:var(--mut);font-size:14px}.row span{flex:1}
 .row em{font-style:normal;font-weight:700;white-space:nowrap}
 .dot{flex:none!important;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px #10203f40}
-.dot.t{border-radius:4px;background:#10203f}
+.ti{flex:none!important;display:grid;place-items:center;width:28px;height:28px;margin:0 -5px;border-radius:7px;background:#7a1fc9;color:#fff}.ti svg{width:21px;height:21px}.hd .ti{width:36px;height:36px;margin:-2px 0 0}.hd .ti svg{width:27px;height:27px}
+#chips .ti{width:22px;height:22px;margin:0 -2px 0 -3px}#chips .ti svg{width:17px;height:17px}#chips button[aria-pressed=false] .ti{background:var(--mut)}
 #chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}
 #chips button{flex:none;display:flex;gap:7px;align-items:center;min-height:44px;padding:0 13px 0 11px;font-weight:600;font-size:15px;border-radius:22px;background:var(--bg);box-shadow:0 1px 6px #10203f40}
 #chips .dot{width:13px;height:13px}
@@ -725,7 +726,7 @@ button{cursor:pointer;border:0;background:none}
 .note a{color:inherit}
 .lb{white-space:nowrap;font:700 13px/1 Barlow,system-ui,sans-serif;color:var(--c);text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 0 5px #fff;pointer-events:none!important}
 .lb i{position:absolute;left:0;top:0;font-style:normal;transform:translate(-50%,-50%) rotate(var(--a,0deg))}
-.lb.lift i{background:#10203f;color:#fff;text-shadow:none;padding:4px 6px;border-radius:5px;font-size:12px}
+.lb.lift i{display:flex;align-items:center;gap:4px;background:#7a1fc9;color:#fff;text-shadow:none;padding:2px 6px 2px 3px;box-shadow:0 0 0 1.5px #fff;border-radius:5px;font-size:12px}
 .lb.pk{color:#3c4766}.lb.pk i{text-align:center;font-size:13px;font-weight:600;line-height:1.1}
 .lb.vi{color:#10203f;font-size:16px;font-weight:800}
 .po{pointer-events:auto!important;display:grid;place-items:center;border-radius:50%;background:#7a3b12;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006}
@@ -742,7 +743,7 @@ button{cursor:pointer;border:0;background:none}
 .pp i{position:absolute;top:100%;left:50%;transform:translate(-50%,3px);font:700 13px/1 Barlow,system-ui,sans-serif;white-space:nowrap;background:#fff;color:#10203f;padding:3px 6px;border-radius:6px;box-shadow:0 1px 4px #0006}
 .pp.old{opacity:.6;filter:grayscale(.7)}
 #grp{display:flex;gap:8px;align-items:center;height:48px;padding:0 16px 0 13px;border-radius:24px;font-weight:700}
-#grp.live{color:#fff;background:#6d28d9}
+#grp.live{color:#fff;background:#00697a}
 .in{display:block;width:100%;height:50px;margin:6px 0 4px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px}
 </style></head><body>
 <div id="map" aria-label="Carte des pistes"></div>
@@ -774,6 +775,14 @@ const NOM={v:'Piste verte',b:'Piste bleue',r:'Piste rouge',n:'Piste noire',f:'Ho
 // Restaurants sur les pistes : positions Overture Maps, approximatives
 const RESTO=[["Le K2",44.60970,6.63528],["Le Tétras",44.61046,6.63471],["Le Pra Rond",44.58853,6.63692],["Refuge de Valbelle",44.59084,6.63252],["Le Panoramique",44.59601,6.64775],["Chalet L'Horizon",44.59222,6.67178],["Le Barjo",44.56559,6.66790],["Refuge Napoléon",44.55693,6.69599],["Le Flocon",44.56698,6.68539]];
 const VILLES=[["Vars-les-Claux",44.5738,6.6822],["Sainte-Marie-de-Vars",44.5945,6.6915],["Sainte-Catherine",44.6028,6.6955],["Risoul 1850",44.6225,6.6340]];
+// Icônes de remontées : câble en haut, puis cabine, siège, perche ou tapis
+const REM='#7a1fc9',ico=d=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const CAB=ico('<path d="M2 5.500 22 2M12 4v5"/><rect x="3.500" y="9" width="17" height="12.500" rx="3.500" fill="currentColor"/><path d="M7.500 12.500h3v3.500h-3zM13.500 12.500h3v3.500h-3z" fill="#7a1fc9" stroke="none"/>');
+const ICO={'Télécabine':CAB,'Télémix':CAB,
+'Télésiège':ico('<path d="M2 5.500 22 2M13 4v3.500L7 10v7"/><path d="M7 17h10.500v4.500" stroke-width="3.200"/>'),
+'Téléski':ico('<path d="M2 5.500 22 2M15 3.500 9.500 17"/><ellipse cx="9" cy="18.800" rx="5.500" ry="2.200" fill="currentColor"/>'),
+'Tapis':ico('<path d="M3 20.500 21 13.500" stroke-width="4"/><circle cx="11" cy="4.800" r="2" fill="currentColor"/><path d="M11 9v5.500"  stroke-width="3.200"/>')};
+const badgeT=t=>'<i class="ti">'+(ICO[t]||CAB)+'</i>';
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const nf=new Intl.NumberFormat('fr-FR');
 const km=m=>m<950?nf.format(m<100?Math.round(m/5)*5:Math.round(m/10)*10)+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';
@@ -800,9 +809,11 @@ for(const p of DATA.pistes)for(const[k,g]of p.g){
   c.on('click',e=>{L.DomEvent.stop(e);if(!placing)piste(p)});lines.push([o,c,k]);
 }
 for(const f of DATA.lifts){
-  const c=L.polyline(f.g,{color:'#10203f',weight:2.5}).addTo(groups.t);
+  L.polyline(f.g,{color:'#fff',weight:5,opacity:.85,interactive:false}).addTo(groups.t);
+  const c=L.polyline(f.g,{color:REM,weight:2}).addTo(groups.t);
+  L.polyline(f.g,{color:REM,weight:7,dashArray:'3 15',lineCap:'butt',interactive:false}).addTo(groups.t);
   const pick=e=>{L.DomEvent.stop(e);if(!placing)lift(f)};c.on('click',pick);
-  for(const q of[f.g[0],f.g.at(-1)])L.circleMarker(q,{radius:4,weight:2,color:'#10203f',fillColor:'#fff',fillOpacity:1}).addTo(groups.t).on('click',pick);
+  for(const q of[f.g[0],f.g.at(-1)])L.circleMarker(q,{radius:4,weight:2.5,color:REM,fillColor:'#fff',fillOpacity:1}).addTo(groups.t).on('click',pick);
 }
 const fork='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 1v12M2 1v3.5a2 2 0 0 0 4 0V1M10.5 13V1C9 2 8.500 4 8.500 7.500h2"/></svg>';
 for(const r of RESTO)L.marker([r[1],r[2]],{icon:L.divIcon({className:'po',html:fork,iconSize:[26,26]}),title:r[0],alt:r[0]}).addTo(groups.e).on('click',()=>{if(!placing)resto(r)});
@@ -817,7 +828,7 @@ function labels(){
     if(used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))return;used.push(b);
     L.marker(map.containerPointToLatLng(p),{interactive:false,keyboard:false,icon:L.divIcon({className:'lb '+cls,iconSize:[0,0],html:`<i style="--a:${a||0}deg;${col?'color:'+col:''}">${txt}</i>`})}).addTo(lab);return 1};
   for(const v of VILLES)put(map.latLngToContainerPoint([v[1],v[2]]),esc(v[0]),'vi',v[0].length*9,22);
-  if(z>=13.5)for(const f of DATA.lifts)if(on.t&&f.l>(z<15?700:120)){const m=mid(f.g,.5);if(m)put(m.p,esc(f.n),'lift',f.n.length*7+14,22)}
+  if(z>=13.5)for(const f of DATA.lifts)if(on.t&&f.l>(z<15?700:120)){const m=mid(f.g,.5);if(m)put(m.p,(ICO[f.t]||CAB)+esc(f.n),'lift',f.n.length*7+34,24)}
   if(z>=13)for(const k of DATA.peaks)put(map.latLngToContainerPoint([k[2],k[3]]),'▲ '+esc(k[0])+(k[1]?'<br>'+k[1]+' m':''),'pk',k[0].length*7+16,30);
   if(z>=14)for(const p of DATA.pistes)if(p.n){const s=p.g.filter(x=>on[x[0]]).sort((a,b)=>b[1].length-a[1].length)[0];if(!s)continue;
     for(const t of[.5,.35,.65,.2,.8]){const m=mid(s[1],t);if(!m||m.tot<p.n.length*7)break;let a=m.a;if(a>90)a-=180;if(a<-90)a+=180;const n=a*Math.PI/180;if(put(L.point(m.p.x+Math.sin(n)*12,m.p.y-Math.cos(n)*12),esc(p.n),'',p.n.length*7.2,14,a,COL[s[0]]))break}}
@@ -828,7 +839,7 @@ map.on('moveend zoomend resize',labels);labels();
 
 // ---- filtres
 const CH=[['v','Vertes'],['b','Bleues'],['r','Rouges'],['n','Noires'],['f','Freeride'],['t','Remontées'],['e','Restos']];
-$('chips').innerHTML=CH.map(([k,n])=>`<button data-k="${k}" aria-pressed="true"><i class="dot${k=='t'?' t':''}" style="--c:${COL[k]||'#7a3b12'}"></i>${n}</button>`).join('');
+$('chips').innerHTML=CH.map(([k,n])=>`<button data-k="${k}" aria-pressed="true">${k=='t'?badgeT():`<i class="dot" style="--c:${COL[k]||'#7a3b12'}"></i>`}${n}</button>`).join('');
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;on[k]=on[k]?0:1;b.setAttribute('aria-pressed',!!on[k]);on[k]?groups[k].addTo(map):groups[k].remove();labels()};
 function show(k){if(!on[k])$('chips').querySelector(`[data-k=${k}]`)?.click()}
 
@@ -852,16 +863,16 @@ function piste(p){
   open(head(`<i class="dot" style="--c:${COL[p.c]}"></i>`,p.n||'Liaison sans nom',NOM[p.c]+(cs.length?' (tronçon '+cs.map(k=>NOM[k].split(' ').pop()).join(', ')+')':'')+', secteur '+p.s)+kv([[km(p.l),'Longueur'],[nf.format(p.hi-p.lo)+' m','Dénivelé'],...(st>0?[[st+' %','Pente moyenne']]:[])])+(p.pr?profile(p):'')+away(gs),'x');
   glow(gs);fit(L.latLngBounds(gs.flat()))}
 function lift(f){show('t');
-  open(head('<i class="dot t"></i>',f.n,f.t+(f.p>1?' '+f.p+' places':'')+', secteur '+f.s)+kv([[nf.format(f.lo)+' m','Départ'],[nf.format(f.hi)+' m','Arrivée'],[km(f.l),'Longueur']])+(f.h?`<p>Horaires habituels : <b>${f.h[0].replace(':','h')} à ${f.h[1].replace(':','h')}</b> <span class="note">(OpenStreetMap, à vérifier sur place)</span></p>`:'')+away([[f.g[0]]]).replace('À <b>','Départ à <b>'),'x');
+  open(head(badgeT(f.t),f.n,f.t+(f.p>1?' '+f.p+' places':'')+', secteur '+f.s)+kv([[nf.format(f.lo)+' m','Départ'],[nf.format(f.hi)+' m','Arrivée'],[km(f.l),'Longueur']])+(f.h?`<p>Horaires habituels : <b>${f.h[0].replace(':','h')} à ${f.h[1].replace(':','h')}</b> <span class="note">(OpenStreetMap, à vérifier sur place)</span></p>`:'')+away([[f.g[0]]]).replace('À <b>','Départ à <b>'),'x');
   glow([f.g]);fit(L.latLngBounds(f.g))}
 function resto(r){show('e');open(head('<i class="dot" style="--c:#7a3b12"></i>',r[0],'Restaurant, '+nf.format(alt(r[1],r[2]))+' m d’altitude')+away([[[r[1],r[2]]]])+'<p class="note">Position approximative, ouverture à vérifier.</p>','x');hi.clearLayers();fit(L.latLngBounds([[r[1],r[2]],[r[1],r[2]]]))}
 
 // ---- recherche
-const IDX=[...DATA.pistes.filter(p=>p.n).map(p=>({n:p.n,s:NOM[p.c]+', '+p.s,c:COL[p.c],go:()=>piste(p)})),...DATA.lifts.map(f=>({n:f.n,s:f.t+', '+f.s,t:1,go:()=>lift(f)})),...RESTO.map(r=>({n:r[0],s:'Restaurant',c:'#7a3b12',go:()=>resto(r)}))].map(o=>({...o,k:norm(o.n+' '+o.s)}));
+const IDX=[...DATA.pistes.filter(p=>p.n).map(p=>({n:p.n,s:NOM[p.c]+', '+p.s,c:COL[p.c],go:()=>piste(p)})),...DATA.lifts.map(f=>({n:f.n,s:f.t+', '+f.s,t:f.t,go:()=>lift(f)})),...RESTO.map(r=>({n:r[0],s:'Restaurant',c:'#7a3b12',go:()=>resto(r)}))].map(o=>({...o,k:norm(o.n+' '+o.s)}));
 let hits=[];
 function search(){const q=norm($('q').value);$('qx').hidden=!$('q').value;$('res').hidden=!q;$('chips').hidden=!!q;if(!q)return;
   hits=IDX.filter(o=>q.split(' ').every(w=>o.k.includes(w))).sort((a,b)=>norm(b.n).startsWith(q)-norm(a.n).startsWith(q)||a.n.localeCompare(b.n,'fr')).slice(0,40);
-  $('res').innerHTML=hits.map((o,i)=>`<button class="row" data-i="${i}"><i class="dot${o.t?' t':''}" style="--c:${o.c}"></i><span><b>${esc(o.n)}</b><small>${esc(o.s)}</small></span></button>`).join('')||'<p style="margin:12px">Aucun résultat. Essayez un nom plus court.</p>'}
+  $('res').innerHTML=hits.map((o,i)=>`<button class="row" data-i="${i}">${o.t?badgeT(o.t):`<i class="dot" style="--c:${o.c}"></i>`}<span><b>${esc(o.n)}</b><small>${esc(o.s)}</small></span></button>`).join('')||'<p style="margin:12px">Aucun résultat. Essayez un nom plus court.</p>'}
 $('q').oninput=search;
 $('q').onkeydown=e=>{if(e.key=='Enter'&&hits.length&&$('q').value)choose(0);if(e.key=='Escape'){$('q').value='';search()}};
 function choose(i){const h=hits[i];$('q').value='';search();$('q').blur();h.go()}
@@ -892,7 +903,7 @@ function here(){
   if(me.ac>FLOU){const t=sheet.scrollTop,w=view;open(head('<i class="dot" style="--c:#e5007d"></i>','Position trop imprécise','Le téléphone vous situe à '+km(me.ac)+' près')+'<p>Vous êtes quelque part dans le cercle en pointillés. Le GPS cherche mieux, la carte se mettra à jour toute seule.</p>'+AIDE+'<button class="btn m" data-a="retry">Réessayer</button><button class="btn" data-a="place">Poser ma position</button>','me');if(w=='me')sheet.scrollTop=t;return}
   const ps=DATA.pistes.filter(p=>p.n).map(p=>({p,...near(p.g.map(s=>s[1]))})).sort((a,b)=>a.d-b.d),c=ps[0],un=Math.max(35,Math.min(me.ac||0,60));
   nl=[...DATA.lifts.map(f=>({o:f,k:'l',...near([[f.g[0]]])})).sort((a,b)=>a.d-b.d).slice(0,3),...ps.slice(c.d<un?1:0).slice(0,3).map(x=>({o:x.p,k:'p',...x}))];
-  const line=(x,i)=>`<button class="row" data-n="${i}"><i class="dot${x.k=='l'?' t':''}" style="--c:${COL[x.o.c]}"></i><span><b>${esc(x.o.n)}</b><small>${x.k=='l'?x.o.t:NOM[x.o.c]}, ${vers(x)}</small></span><em>${km(x.d)}</em></button>`;
+  const line=(x,i)=>`<button class="row" data-n="${i}">${x.k=='l'?badgeT(x.o.t):`<i class="dot" style="--c:${COL[x.o.c]}"></i>`}<span><b>${esc(x.o.n)}</b><small>${x.k=='l'?x.o.t:NOM[x.o.c]}, ${vers(x)}</small></span><em>${km(x.d)}</em></button>`;
   const top=sheet.scrollTop,was=view;
   open(head(`<i class="dot" style="--c:${c.d<un?COL[c.p.c]:'#e5007d'}"></i>`,c.d<un?'Vous êtes sur '+c.p.n:'Piste la plus proche : '+c.p.n,(c.d<un?NOM[c.p.c]:NOM[c.p.c]+', à '+km(c.d)+' '+vers(c)))+
    kv([[nf.format(alt(me.la,me.lo))+' m','Altitude'],[me.man?'Manuelle':'± '+km(Math.max(5,me.ac)),me.man?'Position':'Précision GPS']])+
@@ -939,7 +950,7 @@ document.fonts?.ready.then(labels);
 // en AES-GCM sur le téléphone ; les relais MQTT publics ne voient que des octets illisibles.
 const RELAIS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const VIE=6*3600; // secondes : au-delà, une position est oubliée
-const PAL=['#6d28d9','#00798c','#9a3412','#3f6212','#1e3a8a','#a21caf'];
+const PAL=['#00697a','#b45309','#9a3412','#3f6212','#1e3a8a','#a21caf'];
 const st={get(k){try{return localStorage.getItem('pistes-'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('pistes-'+k):localStorage.setItem('pistes-'+k,v)}catch{}}};
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
