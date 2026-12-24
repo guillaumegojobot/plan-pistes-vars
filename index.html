@@ -696,7 +696,8 @@ button{cursor:pointer;border:0;background:none}
 .dot{flex:none!important;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px #10203f40}
 .ti{flex:none!important;display:grid;place-items:center;width:28px;height:28px;margin:0 -5px;border-radius:7px;background:#7a1fc9;color:#fff}.ti svg{width:21px;height:21px}.hd .ti{width:36px;height:36px;margin:-2px 0 0}.hd .ti svg{width:27px;height:27px}
 #chips .ti{width:22px;height:22px;margin:0 -2px 0 -3px}#chips .ti svg{width:17px;height:17px}#chips button[aria-pressed=false] .ti{background:var(--mut)}
-#chips{display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#chips button{pointer-events:auto}
+#chips{display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+@media(max-width:759px){#chips{flex-wrap:nowrap;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;margin:-3px -10px -6px;padding:3px 10px 6px}#chips::-webkit-scrollbar{display:none}body #chips button{gap:6px;padding:0 var(--cp,8px)}}#chips button{pointer-events:auto}
 #fl{position:relative;display:grid;place-items:center;border-radius:10px;color:var(--ink)}#fl[hidden]{display:none}#fl[aria-expanded=true]{background:var(--soft)}#fl.act::after{content:"";position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:var(--go);border:2px solid var(--bg)}
 #chips button{flex:none;display:flex;gap:7px;align-items:center;min-height:44px;padding:0 13px 0 11px;font-weight:600;font-size:15px;border-radius:22px;background:var(--bg);box-shadow:0 1px 6px #10203f40}
 #chips .dot{width:13px;height:13px}
@@ -845,7 +846,11 @@ const CH=[['v','Vertes'],['b','Bleues'],['r','Rouges'],['n','Noires'],['f','Free
 $('chips').innerHTML=CH.map(([k,n])=>`<button data-k="${k}" aria-pressed="true">${k=='t'?badgeT():`<i class="dot" style="--c:${COL[k]||'#7a3b12'}"></i>`}${n}</button>`).join('');
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;on[k]=on[k]?0:1;b.setAttribute('aria-pressed',!!on[k]);on[k]?groups[k].addTo(map):groups[k].remove();labels();
   const nb=CH.filter(([k])=>!on[k]).length;$('fl').classList.toggle('act',nb>0);$('fl').setAttribute('aria-label',nb?'Filtres, '+nb+' actif'+(nb>1?'s':''):'Filtres')};
-let filtres=false;$('fl').onclick=()=>{filtres=!filtres;$('fl').setAttribute('aria-expanded',filtres);$('chips').hidden=!filtres};
+let filtres=false;$('fl').onclick=()=>{filtres=!filtres;$('fl').setAttribute('aria-expanded',filtres);$('chips').hidden=!filtres;amorce()};
+// largeur des filtres ajustée pour que le 5e soit coupé à moitié : on voit que la ligne défile
+function amorce(){const c=$('chips');if(c.hidden||innerWidth>=760)return;c.style.setProperty('--cp','0px');const w=[...c.children].map(b=>b.getBoundingClientRect().width);
+  for(const n of[4,3]){const p=(innerWidth-10-5*n-w.slice(0,n).reduce((a,b)=>a+b,0)-w[n]/2)/(2*n+1);if(p>=5||n==3){c.style.setProperty('--cp',Math.max(5,Math.min(p,18))+'px');break}}}
+addEventListener('resize',amorce);document.fonts?.ready.then(amorce);
 function show(k){if(!on[k])$('chips').querySelector(`[data-k=${k}]`)?.click()}
 
 // ---- fiche
@@ -875,7 +880,7 @@ function resto(r){show('e');open(head('<i class="dot" style="--c:#7a3b12"></i>',
 // ---- recherche
 const IDX=[...DATA.pistes.filter(p=>p.n).map(p=>({n:p.n,s:NOM[p.c]+', '+p.s,c:COL[p.c],go:()=>piste(p)})),...DATA.lifts.map(f=>({n:court(f.n),x:f.n,s:f.t+', '+f.s,t:f.t,go:()=>lift(f)})),...RESTO.map(r=>({n:r[0],s:'Restaurant',c:'#7a3b12',go:()=>resto(r)}))].map(o=>({...o,k:norm((o.x||o.n)+' '+o.s)}));
 let hits=[];
-function search(){const q=norm($('q').value);$('qx').hidden=!$('q').value;$('res').hidden=!q;$('chips').hidden=!!q||!filtres;$('fl').hidden=!!$('q').value;if(!q)return;
+function search(){const q=norm($('q').value);$('qx').hidden=!$('q').value;$('res').hidden=!q;$('chips').hidden=!!q||!filtres;amorce();$('fl').hidden=!!$('q').value;if(!q)return;
   hits=IDX.filter(o=>q.split(' ').every(w=>o.k.includes(w))).sort((a,b)=>norm(b.n).startsWith(q)-norm(a.n).startsWith(q)||a.n.localeCompare(b.n,'fr')).slice(0,40);
   $('res').innerHTML=hits.map((o,i)=>`<button class="row" data-i="${i}">${o.t?badgeT(o.t):`<i class="dot" style="--c:${o.c}"></i>`}<span><b>${esc(o.n)}</b><small>${esc(o.s)}</small></span></button>`).join('')||'<p style="margin:12px">Aucun résultat. Essayez un nom plus court.</p>'}
 $('q').oninput=search;
