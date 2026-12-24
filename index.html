@@ -746,6 +746,18 @@ button{cursor:pointer;border:0;background:none}
 .pp.old{opacity:.6;filter:grayscale(.7)}
 #grp{position:fixed;z-index:4;left:12px;bottom:calc(var(--sh,0px) + 30px);transition:bottom .2s;display:flex;gap:8px;align-items:center;height:48px;padding:0 16px 0 13px;border-radius:24px;font-weight:700}
 @media(min-width:760px){body:has(#sheet:not([hidden])) #grp{left:462px}}
+body[data-v=grp] #grp{visibility:hidden}
+.av{flex:none!important;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font:800 18px/1 Barlow,system-ui,sans-serif}
+.moi{display:flex;gap:12px;align-items:center;width:100%;min-height:66px;margin:14px 0 4px;padding:10px 12px;border-radius:16px;background:var(--soft);text-align:start}
+.moi span{flex:1}.moi b{display:block;font-weight:700;font-size:17px;line-height:1.25}.moi small{font-size:14px;color:var(--mut)}
+.moi:not(.on) .av{background:var(--l)}
+.sw{flex:none;position:relative;width:52px;height:32px;border-radius:16px;background:#7f8ba3}.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005}
+.on .sw{background:#128a3e}.on .sw::after{left:23px}
+.gens{margin:4px 0}.gens .row{padding:8px 12px;gap:12px}.gens .row+.row{border-top:1px solid var(--line);border-radius:0}.gens small{display:block;line-height:1.3}
+.btn.w{display:flex;gap:9px;align-items:center;justify-content:center;width:100%;min-height:50px;margin:10px 0 0;border-radius:25px;font-size:17px}
+#gmsg:empty{display:none}
+.pied{display:flex;justify-content:space-between;margin:6px -8px -8px}.pied button{min-height:44px;padding:0 8px;color:var(--mut);font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.et{margin:12px 0 4px;padding-left:22px}.et li{padding:3px 0 3px 4px}.et li::marker{font-weight:800;color:var(--go)}
 #grp.live{color:#fff;background:#00697a}
 .in{display:block;width:100%;height:50px;margin:6px 0 4px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px}
 </style></head><body>
@@ -856,8 +868,8 @@ function show(k){if(!on[k])$('chips').querySelector(`[data-k=${k}]`)?.click()}
 // ---- fiche
 const hi=L.layerGroup().addTo(map),sheet=$('sheet');let view=null;
 const size=new ResizeObserver(()=>document.documentElement.style.setProperty('--sh',sheet.hidden||innerWidth>=760?'0px':sheet.offsetHeight+'px'));size.observe(sheet);
-function open(h,v){sheet.innerHTML=h;sheet.hidden=false;sheet.scrollTop=0;view=v}
-function close(){sheet.hidden=true;hi.clearLayers();view=null;placing=false;$('pin').hidden=true}
+function open(h,v){sheet.innerHTML=h;sheet.hidden=false;sheet.scrollTop=0;view=v;document.body.dataset.v=v}
+function close(){sheet.hidden=true;hi.clearLayers();view=null;document.body.dataset.v='';placing=false;$('pin').hidden=true}
 const head=(dot,t,s)=>`<div class="hd">${dot}<div><h2>${esc(t)}</h2><div class="sub">${esc(s)}</div></div><button class="x" data-a="close" aria-label="Fermer">×</button></div>`;
 const kv=a=>`<div class="kv">${a.map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`;
 const fit=b=>{const w=innerWidth>=760;setFollow(false);map.fitBounds(b,{paddingTopLeft:w?[470,60]:[30,130],paddingBottomRight:w?[60,60]:[30,(sheet.hidden?0:sheet.offsetHeight)+40],maxZoom:16})};
@@ -1018,18 +1030,24 @@ function refresh(){
   badge();if(view=='grp')group();if(view?.startsWith?.('p:'))person(view.slice(2),1)}
 setInterval(()=>{if(document.hidden||!G)return;push();refresh()},30000);
 const far=o=>{if(!me)return'';const n=near([[[o.la,o.lo]]]);return{d:n.d,t:km(n.d),dir:dir(n)}};
+const av=(n,c)=>`<i class="av" style="--c:${c}" aria-hidden="true">${esc(([...n][0]||'?').toUpperCase())}</i>`;
+const PART='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.500 7 12 2.800 16.500 7M5 11.500V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8.500"/></svg>';
 function group(){
-  if(!G)return open(head('','Se retrouver sur les pistes','Chacun voit où sont les autres sur la carte')+'<p>Créez un groupe, puis envoyez le lien à vos proches. Seules les personnes qui ont ce lien voient les positions.</p><button class="btn m" data-a="gnew">Créer un groupe</button>','grp');
+  if(!G)return open(head('','Se retrouver sur les pistes','Chacun voit où sont les autres sur la carte')+'<ol class="et"><li>Créez le groupe et entrez votre prénom</li><li>Envoyez le lien à vos proches</li><li>Chacun apparaît sur la carte</li></ol><button class="btn m w" data-a="gnew">Créer un groupe</button><p class="note">Seules les personnes qui ont le lien voient les positions.</p>','grp');
   if(!nom)return naming();
-  const ps=people(),top=view=='grp'?sheet.scrollTop:0;
-  open(head('','Votre groupe',(live()?(share?(me?'Votre position est partagée':'Recherche de votre position…'):'Votre position n’est pas partagée'):'Connexion en cours, il faut du réseau'))+
-   (ps.map(o=>{const f=far(o);return`<button class="row" data-m="${esc(o.id)}"><i class="dot" style="--c:${o.c}"></i><span><b>${esc(o.n)}</b><small>${esc(where(o))}, ${ago(o.t)}</small></span>${f?`<em>${f.t}</em>`:''}</button>`}).join('')||'<p>Personne d’autre pour l’instant. Envoyez le lien, vos proches apparaîtront ici dès qu’ils partageront leur position.</p>')+
-   `<div><button class="btn ${share?'m':''}" data-a="ginv">Inviter</button><button class="btn ${share?'':'m'}" data-a="${share?'gstop':'gshare'}">${share?'Ne plus partager':'Partager ma position'}</button><button class="btn" data-a="gname">${esc(nom)} : modifier</button><button class="btn" data-a="gquit">Quitter</button></div><p id="gmsg" class="note">La position s’envoie seulement quand la carte est ouverte à l’écran. Sinon, les autres voient la dernière connue, pendant 6 heures au plus.</p>`,'grp');
-  sheet.scrollTop=top}
-function naming(){open(head('',nom?'Votre prénom':'Rejoindre le groupe','Il s’affichera sur la carte des autres')+`<form id="gf"><label for="gi">Prénom</label><input class="in" id="gi" maxlength="20" autocomplete="given-name" value="${esc(nom)}" required><button class="btn m">${share||nom?'Enregistrer':'Partager ma position'}</button>${nom?'':'<button type="button" class="btn" data-a="gsee">Voir sans partager</button>'}</form><p class="note">Toute personne qui a le lien du groupe verra votre prénom et votre position. Vous pouvez arrêter à tout moment.</p>`,'x');
-  $('gf').onsubmit=e=>{e.preventDefault();const v=$('gi').value.trim();if(!v)return;const neuf=!nom;nom=v;st.set('nom',v);if(neuf)gact('gshare');else{push(1);group()}}}
+  const ps=people(),top=view=='grp'?sheet.scrollTop:0,foc=sheet.contains(document.activeElement)&&document.activeElement.dataset.a,ok=live(),
+    etat=!share?'Le groupe ne vous voit pas':!ok?'En attente de réseau':!me?'Recherche de votre position…':me.ac>FLOU?'Visible, position approximative':'Visible par le groupe';
+  open(head('','Groupe',ok?(ps.length?ps.length+(ps.length>1?' proches sur la carte':' proche sur la carte'):'Personne d’autre pour l’instant'):'Connexion en cours, il faut du réseau')+
+   `<button class="moi${share?' on':''}" role="switch" aria-checked="${share}" data-a="${share?'gstop':'gshare'}">${av(st.get('nom')||'Vous','#e5007d')}<span><b>Partager ma position</b><small>${etat}</small></span><i class="sw"></i></button>`+
+   (ps.length?'<div class="gens">'+ps.map(o=>{const f=far(o);return`<button class="row" data-m="${esc(o.id)}">${av(o.n,o.c)}<span><b>${esc(o.n)}</b><small>${esc(where(o)[0].toUpperCase()+where(o).slice(1))}<br>${ago(o.t)}</small></span>${f?`<em>${f.t}</em>`:''}</button>`}).join('')+'</div>':'')+
+   `<button class="btn ${ps.length?'':'m '}w" data-a="ginv">${PART}Inviter un proche</button><p id="gmsg" class="note" role="status"></p>`+
+   (share?'<p class="note">Gardez la carte ouverte pour rester à jour. Sinon, vos proches voient votre dernière position, 6 heures au plus.</p>':'')+
+   `<div class="pied"><button data-a="gname">${st.get('nom')?'Changer de prénom':'Entrer mon prénom'}</button><button data-a="gquit">Quitter le groupe</button></div>`,'grp');
+  sheet.scrollTop=top;if(foc)sheet.querySelector(foc=='gstop'||foc=='gshare'?'.moi':`[data-a=${foc}]`)?.focus({preventScroll:true})}
+function naming(){const a=st.get('nom')||'';open(head('',a?'Changer de prénom':'Votre prénom','Il s’affichera sur la carte des autres')+`<form id="gf"><input class="in" id="gi" aria-label="Prénom" placeholder="Prénom" maxlength="20" autocomplete="given-name" value="${esc(a)}" required><button class="btn m w">${a?'Enregistrer':'Partager ma position'}</button><button type="button" class="btn w" data-a="${a?'gopen':'gsee'}">${a?'Annuler':'Voir la carte sans partager'}</button></form>${a?'':'<p class="note">Toute personne qui a le lien du groupe verra votre prénom et votre position. Vous pouvez arrêter à tout moment.</p>'}`,'x');
+  $('gf').onsubmit=e=>{e.preventDefault();const v=$('gi').value.trim();if(!v)return;nom=v;st.set('nom',v);if(!a)gact('gshare');else{push(1);group()}}}
 function person(id,keep){const o=others.get(id);if(!o||o.off)return keep?group():0;const f=far(o),top=sheet.scrollTop;
-  open(head(`<i class="dot" style="--c:${o.c}"></i>`,o.n,where(o)[0].toUpperCase()+where(o).slice(1)+', '+ago(o.t))+kv([...(f?[[f.t,'À vol d’oiseau, '+f.dir]]:[]),...(inside(o.la,o.lo)?[[nf.format(alt(o.la,o.lo))+' m','Altitude']]:[]),[o.man?'Manuelle':'± '+km(Math.max(5,o.ac)),'Position']])+'<button class="btn" data-a="gopen">Tout le groupe</button>','p:'+id);
+  open(head(av(o.n,o.c),o.n,where(o)[0].toUpperCase()+where(o).slice(1)+', '+ago(o.t))+kv([...(f?[[f.t,'À vol d’oiseau, '+f.dir]]:[]),...(inside(o.la,o.lo)?[[nf.format(alt(o.la,o.lo))+' m','Altitude']]:[]),[o.man?'Manuelle':'± '+km(Math.max(5,o.ac)),'Position']])+'<button class="btn" data-a="gopen">Tout le groupe</button>','p:'+id);
   if(keep)sheet.scrollTop=top;else{hi.clearLayers();fit(L.latLngBounds([[o.la,o.lo],[o.la,o.lo]]))}}
 async function invite(){const url=link();try{if(navigator.share)return await navigator.share({title:'Plan des pistes Vars',text:'Rejoins-moi sur la carte des pistes :',url})}catch(e){if(e.name=='AbortError')return}
   let ok=1;try{await navigator.clipboard.writeText(url)}catch{ok=0}const m=$('gmsg');if(m)m.textContent=ok?'Lien copié, collez-le dans un message.':url}
@@ -1039,7 +1057,7 @@ async function gact(a){
   if(a=='gsee'){nom=nom||'Invité';group()}
   if(a=='gshare'){if(!st.get('nom'))return naming();share=true;st.set('share','1');view='grp';if(!me)start();else push(1);group();badge()}
   if(a=='gstop'){share=false;st.set('share',null);await send({off:1});group();badge()}
-  if(a=='gquit'){open(head('','Quitter le groupe ?','Les autres ne verront plus votre position')+'<button class="btn m" data-a="gbye">Quitter</button><button class="btn" data-a="gopen">Annuler</button>','x')}
+  if(a=='gquit'){open(head('','Quitter le groupe ?','Les autres ne verront plus votre position')+'<p>Pour revenir, il faudra rouvrir le lien d’invitation.</p><button class="btn m w" data-a="gbye">Quitter le groupe</button><button class="btn w" data-a="gopen">Annuler</button>','x')}
   if(a=='gbye'){if(share)await send({off:1});share=false;st.set('share',null);st.set('g',null);if(G)drop();history.replaceState(null,'',location.pathname);close();badge()}}
 $('grp').onclick=()=>{hi.clearLayers();if(!placing)group()};
 if(can){$('grp').hidden=false;
