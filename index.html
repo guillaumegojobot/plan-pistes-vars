@@ -1092,12 +1092,15 @@ function rdvFiche(keep){const o=rdvOk();if(!o)return group();const f=far(o),top=
   open(head('','Rendez-vous',l[0].toUpperCase()+l.slice(1)+(o.by?', proposé par '+o.by:'')+' '+ago(o.t))+kv([...(f?[[f.t,'À vol d’oiseau, '+f.dir]]:[]),[nf.format(alt(o.la,o.lo))+' m','Altitude']])+'<div class="duo"><button class="btn w" data-a="grdv">Déplacer</button><button class="btn w" data-a="grno">Supprimer</button></div>','rdv');
   if(keep)sheet.scrollTop=top;else{hi.clearLayers();fit(L.latLngBounds([[o.la,o.lo],[o.la,o.lo]]))}}
 function tous(){const p=[...people(),...(rdvOk()?[rdvOk()]:[]),...(me?[me]:[])].filter(o=>inside(o.la,o.lo)).map(o=>[o.la,o.lo]);if(!p.length)return;hi.clearLayers();close();setFollow(false);map.fitBounds(L.latLngBounds(p),{paddingTopLeft:[80,95],paddingBottomRight:[80,110],maxZoom:16})}
-const people=()=>[...others.values()].filter(o=>!o.off&&Date.now()-o.t<VIE*1000).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+// Un prénom = une personne : le même prénom sur un autre navigateur ou appareil ne compte pas deux fois
+const actifs=()=>[...others.values()].filter(o=>!o.off&&Date.now()-o.t<VIE*1000),meme=n=>n?actifs().filter(o=>norm(o.n)==norm(n)):[];
+const efface=()=>Promise.all([send({off:1}),...meme(st.get('nom')).map(o=>send({off:1,t:Math.max(Date.now(),o.t+1)},o.id))]);
+const people=()=>[...actifs().filter(o=>!st.get('nom')||norm(o.n)!=norm(st.get('nom'))).sort((a,b)=>a.t-b.t).reduce((m,o)=>m.set(norm(o.n)||o.id,o),new Map()).values()].sort((a,b)=>a.n.localeCompare(b.n,'fr'));
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'à l’instant':m<60?'il y a '+m+' min':'il y a '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
 function where(o){if(!inside(o.la,o.lo))return'hors du domaine';if(o.ac>FLOU)return'position approximative, à '+km(o.ac)+' près';let b=null;for(const p of DATA.pistes)if(p.n){const n=near(p.g.map(s=>s[1]),o);if(!b||n.d<b.d)b={p,d:n.d}}return(b.d<Math.max(35,Math.min(o.ac,60))?'sur ':'près de ')+b.p.n}
 function badge(){$('grp').classList.toggle('live',!!(G&&share));const n=people().length;$('gn').textContent=G&&n?n+(n>1?' proches':' proche'):'Groupe'}
 function refresh(){
-  for(const o of others.values()){if(o.off)continue;const gone=Date.now()-o.t>=VIE*1000;if(gone){o.mk?.remove();o.mk=null;continue}
+  const vus=new Set(people());for(const o of others.values()){if(o.off)continue;if(!vus.has(o)){o.mk?.remove();o.mk=null;continue}
     if(!o.mk){o.mk=L.marker([o.la,o.lo],{zIndexOffset:9000,title:o.n,alt:o.n}).on('click',()=>{if(!placing)person(o.id)})}
     const old=Date.now()-o.t>6e5,h=`<b style="--c:${o.c}">${esc([...o.n][0].toUpperCase())}</b><i>${esc(o.n)}${old?' · '+ago(o.t).replace('il y a ',''):''}</i>`;
     if(o.h!=h){o.h=h;o.mk.setIcon(L.divIcon({className:'pp'+(old?' old':''),iconSize:[34,34],html:h}))}
@@ -1111,7 +1114,7 @@ function group(){
   if(!G)return open(head('','Se retrouver sur les pistes','Chacun voit où sont les autres sur la carte')+'<ol class="et"><li>Créez le groupe et entrez votre prénom</li><li>Envoyez le lien à vos proches</li><li>Chacun apparaît sur la carte</li></ol><button class="btn m w" data-a="gnew">Créer un groupe</button><p class="note">Seules les personnes qui ont le lien voient les positions.</p>','grp');
   if(!nom)return naming();
   const ps=people(),top=view=='grp'?sheet.scrollTop:0,foc=sheet.contains(document.activeElement)&&document.activeElement.dataset.a,ok=live(),
-    etat=!share?'Le groupe ne vous voit pas':!ok?'En attente de réseau':!me?'Recherche de votre position…':me.ac>FLOU?'Visible, position approximative':'Visible par le groupe';
+    etat=!share?(meme(st.get('nom')).length?'Encore visible depuis un autre navigateur':'Le groupe ne vous voit pas'):!ok?'En attente de réseau':!me?'Recherche de votre position…':me.ac>FLOU?'Visible, position approximative':'Visible par le groupe';
   open(head('','Groupe',ok?(ps.length?ps.length+(ps.length>1?' proches sur la carte':' proche sur la carte'):'Personne d’autre pour l’instant'):'Connexion en cours, il faut du réseau')+
    `<button class="moi${share?' on':''}" role="switch" aria-checked="${share}" data-a="${share?'gstop':'gshare'}">${av(st.get('nom')||'Vous','#e5007d')}<span><b>Partager ma position</b><small>${etat}</small></span><i class="sw"></i></button>`+
    (ps.length?'<div class="gens">'+ps.map(o=>{const f=far(o);return`<button class="row" data-m="${esc(o.id)}">${av(o.n,o.c)}<span><b>${esc(o.n)}</b><small>${esc(where(o)[0].toUpperCase()+where(o).slice(1))}<br>${ago(o.t)}</small></span>${f?`<em>${f.t}</em>`:''}</button>`}).join('')+'</div>':'')+
@@ -1122,7 +1125,10 @@ function group(){
    `<div class="pied"><button data-a="gname">${st.get('nom')?'Changer de prénom':'Entrer mon prénom'}</button><button data-a="gquit">Quitter le groupe</button></div>`,'grp');
   sheet.scrollTop=top;if(foc)sheet.querySelector(foc=='gstop'||foc=='gshare'?'.moi':`[data-a=${foc}]`)?.focus({preventScroll:true})}
 function naming(){const a=st.get('nom')||'';open(head('',a?'Changer de prénom':'Votre prénom','Il s’affichera sur la carte des autres')+`<form id="gf"><input class="in" id="gi" aria-label="Prénom" placeholder="Prénom" maxlength="20" autocomplete="given-name" value="${esc(a)}" required><button class="btn m w">${a?'Enregistrer':'Partager ma position'}</button><button type="button" class="btn w" data-a="${a?'gopen':'gsee'}">${a?'Annuler':'Voir la carte sans partager'}</button></form>${a?'':'<p class="note">Toute personne qui a le lien du groupe verra votre prénom et votre position. Vous pouvez arrêter à tout moment.</p>'}`,'x');
-  $('gf').onsubmit=e=>{e.preventDefault();const v=$('gi').value.trim();if(!v)return;nom=v;st.set('nom',v);if(!a)gact('gshare');else{push(1);group()}}}
+  $('gf').onsubmit=e=>{e.preventDefault();const v=$('gi').value.trim();if(!v)return;
+    const ok=()=>{nom=v;st.set('nom',v);refresh();if(!a)gact('gshare');else{push(1);group()}};if(norm(v)==norm(a)||!meme(v).length)return ok();
+    open(head('',v+' est déjà dans le groupe','Est-ce vous, sur un autre navigateur ou appareil ?')+'<button class="btn m w" id="oui">Oui, c’est moi</button><button class="btn w" id="non">Non, choisir un autre prénom</button><p class="note">Deux personnes avec le même prénom ? Ajoutez une initiale, par exemple « '+esc(v)+' B ».</p>','x');
+    $('oui').onclick=ok;$('non').onclick=()=>{naming();$('gi').value=v;$('gi').focus()}}}
 function person(id,keep){const o=others.get(id);if(!o||o.off)return keep?group():0;const f=far(o),top=sheet.scrollTop;
   open(head(av(o.n,o.c),o.n,where(o)[0].toUpperCase()+where(o).slice(1)+', '+ago(o.t))+kv([...(f?[[f.t,'À vol d’oiseau, '+f.dir]]:[]),...(inside(o.la,o.lo)?[[nf.format(alt(o.la,o.lo))+' m','Altitude']]:[]),[o.man?'Manuelle':'± '+km(Math.max(5,o.ac)),'Position']])+'<button class="btn" data-a="gopen">Tout le groupe</button>','p:'+id);
   if(keep)sheet.scrollTop=top;else{hi.clearLayers();fit(L.latLngBounds([[o.la,o.lo],[o.la,o.lo]]))}}
@@ -1133,9 +1139,9 @@ async function gact(a){
   if(a=='gnew'){await join(b64(crypto.getRandomValues(new Uint8Array(16))));group()}
   if(a=='gsee'){nom=nom||'Invité';group()}
   if(a=='gshare'){if(!st.get('nom'))return naming();share=true;st.set('share','1');view='grp';if(!me||!suivi&&!me.man)start();else push(1);group();badge()}
-  if(a=='gstop'){share=false;st.set('share',null);await send({off:1});group();badge()}
+  if(a=='gstop'){share=false;st.set('share',null);await efface();group();badge()}
   if(a=='gquit'){open(head('','Quitter le groupe ?','Les autres ne verront plus votre position')+'<p>Pour revenir, il faudra rouvrir le lien d’invitation.</p><button class="btn m w" data-a="gbye">Quitter le groupe</button><button class="btn w" data-a="gopen">Annuler</button>','x')}
-  if(a=='gbye'){if(share)await send({off:1});share=false;st.set('share',null);st.set('g',null);if(G)drop();history.replaceState(null,'',location.pathname);close();badge()}}
+  if(a=='gbye'){if(share)await efface();share=false;st.set('share',null);st.set('g',null);if(G)drop();history.replaceState(null,'',location.pathname);close();badge()}}
 // ---- secours. Numéros relevés le 24/12/2026 : Vars (règles de sécurité 2026, vars.com), Risoul (infos utiles, risoul.labellemontagne.com)
 const URG={Vars:'04 92 46 58 14',Risoul:'04 92 46 29 57'};
 const coord=()=>me.la.toFixed(5).replace('.',',')+' N / '+me.lo.toFixed(5).replace('.',',')+' E';
