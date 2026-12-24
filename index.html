@@ -783,6 +783,7 @@ const ICO={'Télécabine':CAB,'Télémix':CAB,
 'Téléski':ico('<path d="M2 5.500 22 2M15 3.500 9.500 17"/><ellipse cx="9" cy="18.800" rx="5.500" ry="2.200" fill="currentColor"/>'),
 'Tapis':ico('<path d="M3 20.500 21 13.500" stroke-width="4"/><circle cx="11" cy="4.800" r="2" fill="currentColor"/><path d="M11 9v5.500"  stroke-width="3.200"/>')};
 const badgeT=t=>'<i class="ti">'+(ICO[t]||CAB)+'</i>';
+const court=n=>n.replace(/ [VR]\d+$/,''); // le numéro (V14, R2) reste dans la fiche et la recherche
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const nf=new Intl.NumberFormat('fr-FR');
 const km=m=>m<950?nf.format(m<100?Math.round(m/5)*5:Math.round(m/10)*10)+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';
@@ -828,7 +829,7 @@ function labels(){
     if(used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))return;used.push(b);
     L.marker(map.containerPointToLatLng(p),{interactive:false,keyboard:false,icon:L.divIcon({className:'lb '+cls,iconSize:[0,0],html:`<i style="--a:${a||0}deg;${col?'color:'+col:''}">${txt}</i>`})}).addTo(lab);return 1};
   for(const v of VILLES)put(map.latLngToContainerPoint([v[1],v[2]]),esc(v[0]),'vi',v[0].length*9,22);
-  if(z>=13.5)for(const f of DATA.lifts)if(on.t&&f.l>(z<15?700:120)){const m=mid(f.g,.5);if(m)put(m.p,(ICO[f.t]||CAB)+esc(f.n),'lift',f.n.length*7+34,24)}
+  if(z>=13.5)for(const f of DATA.lifts)if(on.t&&f.l>(z<15?700:120)){const m=mid(f.g,.5);if(m)put(m.p,(ICO[f.t]||CAB)+esc(court(f.n)),'lift',court(f.n).length*7+34,24)}
   if(z>=13)for(const k of DATA.peaks)put(map.latLngToContainerPoint([k[2],k[3]]),'▲ '+esc(k[0])+(k[1]?'<br>'+k[1]+' m':''),'pk',k[0].length*7+16,30);
   if(z>=14)for(const p of DATA.pistes)if(p.n){const s=p.g.filter(x=>on[x[0]]).sort((a,b)=>b[1].length-a[1].length)[0];if(!s)continue;
     for(const t of[.5,.35,.65,.2,.8]){const m=mid(s[1],t);if(!m||m.tot<p.n.length*7)break;let a=m.a;if(a>90)a-=180;if(a<-90)a+=180;const n=a*Math.PI/180;if(put(L.point(m.p.x+Math.sin(n)*12,m.p.y-Math.cos(n)*12),esc(p.n),'',p.n.length*7.2,14,a,COL[s[0]]))break}}
@@ -868,7 +869,7 @@ function lift(f){show('t');
 function resto(r){show('e');open(head('<i class="dot" style="--c:#7a3b12"></i>',r[0],'Restaurant, '+nf.format(alt(r[1],r[2]))+' m d’altitude')+away([[[r[1],r[2]]]])+'<p class="note">Position approximative, ouverture à vérifier.</p>','x');hi.clearLayers();fit(L.latLngBounds([[r[1],r[2]],[r[1],r[2]]]))}
 
 // ---- recherche
-const IDX=[...DATA.pistes.filter(p=>p.n).map(p=>({n:p.n,s:NOM[p.c]+', '+p.s,c:COL[p.c],go:()=>piste(p)})),...DATA.lifts.map(f=>({n:f.n,s:f.t+', '+f.s,t:f.t,go:()=>lift(f)})),...RESTO.map(r=>({n:r[0],s:'Restaurant',c:'#7a3b12',go:()=>resto(r)}))].map(o=>({...o,k:norm(o.n+' '+o.s)}));
+const IDX=[...DATA.pistes.filter(p=>p.n).map(p=>({n:p.n,s:NOM[p.c]+', '+p.s,c:COL[p.c],go:()=>piste(p)})),...DATA.lifts.map(f=>({n:court(f.n),x:f.n,s:f.t+', '+f.s,t:f.t,go:()=>lift(f)})),...RESTO.map(r=>({n:r[0],s:'Restaurant',c:'#7a3b12',go:()=>resto(r)}))].map(o=>({...o,k:norm((o.x||o.n)+' '+o.s)}));
 let hits=[];
 function search(){const q=norm($('q').value);$('qx').hidden=!$('q').value;$('res').hidden=!q;$('chips').hidden=!!q;if(!q)return;
   hits=IDX.filter(o=>q.split(' ').every(w=>o.k.includes(w))).sort((a,b)=>norm(b.n).startsWith(q)-norm(a.n).startsWith(q)||a.n.localeCompare(b.n,'fr')).slice(0,40);
@@ -903,7 +904,7 @@ function here(){
   if(me.ac>FLOU){const t=sheet.scrollTop,w=view;open(head('<i class="dot" style="--c:#e5007d"></i>','Position trop imprécise','Le téléphone vous situe à '+km(me.ac)+' près')+'<p>Vous êtes quelque part dans le cercle en pointillés. Le GPS cherche mieux, la carte se mettra à jour toute seule.</p>'+AIDE+'<button class="btn m" data-a="retry">Réessayer</button><button class="btn" data-a="place">Poser ma position</button>','me');if(w=='me')sheet.scrollTop=t;return}
   const ps=DATA.pistes.filter(p=>p.n).map(p=>({p,...near(p.g.map(s=>s[1]))})).sort((a,b)=>a.d-b.d),c=ps[0],un=Math.max(35,Math.min(me.ac||0,60));
   nl=[...DATA.lifts.map(f=>({o:f,k:'l',...near([[f.g[0]]])})).sort((a,b)=>a.d-b.d).slice(0,3),...ps.slice(c.d<un?1:0).slice(0,3).map(x=>({o:x.p,k:'p',...x}))];
-  const line=(x,i)=>`<button class="row" data-n="${i}">${x.k=='l'?badgeT(x.o.t):`<i class="dot" style="--c:${COL[x.o.c]}"></i>`}<span><b>${esc(x.o.n)}</b><small>${x.k=='l'?x.o.t:NOM[x.o.c]}, ${vers(x)}</small></span><em>${km(x.d)}</em></button>`;
+  const line=(x,i)=>`<button class="row" data-n="${i}">${x.k=='l'?badgeT(x.o.t):`<i class="dot" style="--c:${COL[x.o.c]}"></i>`}<span><b>${esc(x.k=='l'?court(x.o.n):x.o.n)}</b><small>${x.k=='l'?x.o.t:NOM[x.o.c]}, ${vers(x)}</small></span><em>${km(x.d)}</em></button>`;
   const top=sheet.scrollTop,was=view;
   open(head(`<i class="dot" style="--c:${c.d<un?COL[c.p.c]:'#e5007d'}"></i>`,c.d<un?'Vous êtes sur '+c.p.n:'Piste la plus proche : '+c.p.n,(c.d<un?NOM[c.p.c]:NOM[c.p.c]+', à '+km(c.d)+' '+vers(c)))+
    kv([[nf.format(alt(me.la,me.lo))+' m','Altitude'],[me.man?'Manuelle':'± '+km(Math.max(5,me.ac)),me.man?'Position':'Précision GPS']])+
