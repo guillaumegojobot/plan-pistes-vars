@@ -742,7 +742,8 @@ button{cursor:pointer;border:0;background:none}
 .pp b{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 1px 8px #000a;font:800 16px/1 Barlow,system-ui,sans-serif}
 .pp i{position:absolute;top:100%;left:50%;transform:translate(-50%,3px);font:700 13px/1 Barlow,system-ui,sans-serif;white-space:nowrap;background:#fff;color:#10203f;padding:3px 6px;border-radius:6px;box-shadow:0 1px 4px #0006}
 .pp.old{opacity:.6;filter:grayscale(.7)}
-#grp{display:flex;gap:8px;align-items:center;height:48px;padding:0 16px 0 13px;border-radius:24px;font-weight:700}
+#grp{position:fixed;z-index:4;left:12px;bottom:calc(var(--sh,0px) + 30px);transition:bottom .2s;display:flex;gap:8px;align-items:center;height:48px;padding:0 16px 0 13px;border-radius:24px;font-weight:700}
+@media(min-width:760px){body:has(#sheet:not([hidden])) #grp{left:462px}}
 #grp.live{color:#fff;background:#00697a}
 .in{display:block;width:100%;height:50px;margin:6px 0 4px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px}
 </style></head><body>
@@ -755,9 +756,9 @@ button{cursor:pointer;border:0;background:none}
 <svg id="pin" viewBox="0 0 44 44" fill="none" stroke="#e5007d" stroke-width="4" hidden aria-hidden="true"><circle cx="22" cy="22" r="13"/><path d="M22 0v14M22 30v14M0 22h14M30 22h14"/></svg>
 <div id="side">
  <div class="z card"><button id="zi" aria-label="Zoomer">+</button><button id="zo" aria-label="Dézoomer">−</button></div>
- <button id="grp" class="card" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.500" cy="7.500" r="4"/><path d="M1 20c0-4.500 3-7 7.500-7s7.500 2.500 7.500 7z"/><circle cx="17" cy="8.500" r="3"/><path d="M17.500 20H23c0-3.800-2-6-5.500-6-.8 0-1.500.1-2.100.4 1.400 1.400 2.100 3.300 2.100 5.600z"/></svg><span id="gn">Groupe</span></button>
  <button id="gps"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 2.5 2 10.6l8.2 3.2 3.2 8.2z"/></svg><span>Où suis-je ?</span></button>
 </div>
+<button id="grp" class="card" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.500" cy="7.500" r="4"/><path d="M1 20c0-4.500 3-7 7.500-7s7.500 2.500 7.500 7z"/><circle cx="17" cy="8.500" r="3"/><path d="M17.500 20H23c0-3.800-2-6-5.500-6-.8 0-1.500.1-2.100.4 1.400 1.400 2.100 3.300 2.100 5.600z"/></svg><span id="gn">Groupe</span></button>
 <section id="sheet" class="card" aria-live="polite" hidden></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
