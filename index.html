@@ -897,35 +897,41 @@ function here(){
   open(head(`<i class="dot" style="--c:${c.d<un?COL[c.p.c]:'#e5007d'}"></i>`,c.d<un?'Vous êtes sur '+c.p.n:'Piste la plus proche : '+c.p.n,(c.d<un?NOM[c.p.c]:NOM[c.p.c]+', à '+km(c.d)+' '+vers(c)))+
    kv([[nf.format(alt(me.la,me.lo))+' m','Altitude'],[me.man?'Manuelle':'± '+km(Math.max(5,me.ac)),me.man?'Position':'Précision GPS']])+
    '<h3>Départs de remontées à vol d’oiseau</h3>'+nl.map((x,i)=>x.k=='l'?line(x,i):'').join('')+'<h3>Pistes autour de vous</h3>'+nl.map((x,i)=>x.k=='p'?line(x,i):'').join('')+
-   (me.man?'<button class="btn" data-a="place">Déplacer ma position</button>':''),'me');
+   (me.man?'<button class="btn" data-a="place">Déplacer ma position</button>':`<button class="btn" data-a="cont">${continu?'Revenir au mode économe':'Suivre en continu'}</button><p class="note">${continu?'Suivi en continu : la batterie se vide plus vite.':'Mode économe : position mise à jour toutes les 20 secondes en mouvement, chaque minute à l’arrêt. La flèche rose l’actualise tout de suite.'}</p>`),'me');
   if(was=='me')sheet.scrollTop=top}
 function centre(z){const w=innerWidth>=760,h=w||sheet.hidden?0:sheet.offsetHeight,zz=z||map.getZoom(),p=map.project([me.la,me.lo],zz).add([w&&!sheet.hidden?-225:0,h/2-(w?0:50)]);map.setView(map.unproject(p,zz),zz,{animate:!calm})}
-function got(p){const c=p.coords;
+function got(p){const c=p.coords,av=me&&{...me};
   if(me&&!me.man&&c.accuracy>FLOU&&me.ac<c.accuracy/2&&Date.now()-me.at<45000)return; // garder un bon point récent plutôt qu'un mauvais
   const net=me&&me.ac>FLOU&&c.accuracy<=FLOU;me={la:c.latitude,lo:c.longitude,ac:c.accuracy,hd:c.speed>.7&&c.heading>=0?c.heading:null,at:Date.now()};draw();
-  if(first&&view!='grp'||view=='me')here();push();if(view=='grp')group();
-  if(first||follow){if(inside(me.la,me.lo)){centre(me.ac>FLOU?Math.max(12,Math.min(15,Math.log2(156543*.71*130/me.ac))):first||net?Math.max(15,map.getZoom()):0)}else if(first)setFollow(false)}first=false}
-function fail(e){$('gps').classList.remove('wait');if(me&&!me.man&&e.code!=1)return;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;
+  const bouge=!av||av.man||Math.hypot((me.la-av.la)*111320,(me.lo-av.lo)*K)>6||av.ac>FLOU!=me.ac>FLOU;if(first&&view!='grp'||view=='me'&&bouge)here();push();if(view=='grp')group();
+  if(first||follow&&bouge){if(inside(me.la,me.lo)){centre(me.ac>FLOU?Math.max(12,Math.min(15,Math.log2(156543*.71*130/me.ac))):first||net?Math.max(15,map.getZoom()):0)}else if(first)setFollow(false)}first=false;if(!continu&&me.ac<=20)repos();else if(!continu&&me.ac<=FLOU){clearTimeout(limite);limite=setTimeout(repos,6000)}}
+function fail(e){$('gps').classList.remove('wait');if(me&&!me.man&&e.code!=1)return;suivi=false;gpsOff();
   const blocked=!navigator.geolocation||!isSecureContext||e.code==1;
   open(head('',blocked?'Le GPS est bloqué ici':'Pas encore de signal GPS',blocked?'Cette page n’a pas accès à votre position':'Réessayez à découvert, loin des bâtiments')+
   (blocked?'<p>Si vous avez refusé l’accès, autorisez la localisation pour ce site dans les réglages du navigateur, puis réessayez. Sinon, posez votre position à la main.</p>':'')+
   '<button class="btn m" data-a="place">Poser ma position</button><button class="btn" data-a="retry">Réessayer</button>','x')}
-// Tant que la position est floue, relancer le GPS : le téléphone reste parfois bloqué sur une position d'antenne
-setInterval(()=>{if(watch==null||document.hidden||!me||me.man||me.ac<=FLOU)return;navigator.geolocation.clearWatch(watch);
-  watch=navigator.geolocation.watchPosition(got,e=>{if(e.code==1)fail(e)},{enableHighAccuracy:true,maximumAge:0,timeout:25000})},20000);
-function start(){if(!navigator.geolocation)return fail({code:1});$('gps').classList.add('wait');first=true;setFollow(true);
-  if(watch!=null)navigator.geolocation.clearWatch(watch);
-  watch=navigator.geolocation.watchPosition(got,fail,{enableHighAccuracy:true,maximumAge:0,timeout:25000})}
-$('gps').onclick=()=>{hi.clearLayers();if(placing)return;if(me){here();if(inside(me.la,me.lo)){setFollow(true);centre(Math.max(15,map.getZoom()))}if(watch==null&&!me.man)start()}else start()};
-function place(){if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null}hi.clearLayers();setFollow(false);
+// Mode économe : on allume le GPS, on prend un bon point, on l'éteint, puis on recommence plus tard.
+// En mouvement : toutes les 20 s. À l'arrêt (télésiège à l'arrêt, pause) : toutes les 60 s. Page cachée : jamais.
+let suivi=false,continu=false,reveil=null,limite=null,still=0,flous=0,ancre=null;
+function gpsOff(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;clearTimeout(reveil);clearTimeout(limite)}
+function gpsOn(){gpsOff();if(!suivi||document.hidden)return;
+  watch=navigator.geolocation.watchPosition(got,fail,{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+  if(me&&!continu)limite=setTimeout(repos,30000)}
+function repos(){ // éteint le GPS et programme le prochain point
+  const bon=me&&me.ac<=FLOU;flous=bon?0:flous+1;
+  if(bon){if(ancre&&Math.hypot((me.la-ancre[0])*111320,(me.lo-ancre[1])*K)<25)still++;else{still=0;ancre=[me.la,me.lo]}}
+  gpsOff();if(suivi)reveil=setTimeout(gpsOn,bon?(still>=2?60000:20000):Math.min(120000,20000*flous))}
+function start(){if(!navigator.geolocation)return fail({code:1});$('gps').classList.add('wait');first=true;suivi=true;still=flous=0;setFollow(true);gpsOn();clearTimeout(limite);if(!continu)limite=setTimeout(()=>me&&repos(),40000)}
+$('gps').onclick=()=>{hi.clearLayers();if(placing)return;if(me){here();if(inside(me.la,me.lo)){setFollow(true);centre(Math.max(15,map.getZoom()))}if(!me.man){if(suivi)gpsOn();else start()}}else start()};
+function place(){suivi=false;gpsOff();hi.clearLayers();setFollow(false);
   open(head('','Où êtes-vous ?','Glissez la carte pour amener la cible sur votre position')+'<button class="btn m" data-a="set">Je suis ici</button><button class="btn" data-a="close">Annuler</button>','x');placing=true;$('pin').hidden=false}
 function setHere(){const c=map.getCenter();$('pin').hidden=true;placing=false;me={la:c.lat,lo:c.lng,ac:0,hd:null,man:1};draw();here();push(1);if(inside(me.la,me.lo)){setFollow(true);centre()}}
 map.on('dragstart',()=>setFollow(false));
 map.on('click',()=>{if(!placing&&!sheet.hidden)close()});
-sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='close')close();if(a=='place')place();if(a=='set')setHere();if(a=='retry')start();if(a&&a[0]=='g')gact(a);if(b.dataset.m)person(b.dataset.m);if(b.dataset.n){const x=nl[b.dataset.n];x.k=='l'?lift(x.o):piste(x.o)}};
+sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='close')close();if(a=='place')place();if(a=='set')setHere();if(a=='retry')start();if(a=='cont'){continu=!continu;suivi=true;still=0;gpsOn();here()}if(a&&a[0]=='g')gact(a);if(b.dataset.m)person(b.dataset.m);if(b.dataset.n){const x=nl[b.dataset.n];x.k=='l'?lift(x.o):piste(x.o)}};
 $('zi').onclick=()=>map.zoomIn(1);$('zo').onclick=()=>map.zoomOut(1);
 L.DomEvent.disableClickPropagation($('top'));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!=null){navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(got,fail,{enableHighAccuracy:true,maximumAge:0,timeout:25000})}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)gpsOff();else if(suivi){still=0;gpsOn()}});
 document.fonts?.ready.then(labels);
 
 // ---- groupe : positions partagées
@@ -956,7 +962,7 @@ async function join(k){
 async function conn(g){
   try{await lib()}catch{if(G==g)setTimeout(()=>G==g&&conn(g),8000);return}
   if(G!=g||g.cl.length)return;
-  for(const u of RELAIS){const c=mqtt.connect(u,{protocolVersion:5,clean:true,keepalive:40,reconnectPeriod:4000,connectTimeout:12000,queueQoSZero:false});
+  for(const u of RELAIS){const c=mqtt.connect(u,{protocolVersion:5,clean:true,keepalive:90,reconnectPeriod:4000,connectTimeout:12000,queueQoSZero:false});
     c.on('connect',()=>{c.subscribe(g.top+'+');if(share)push(1);refresh()});
     c.on('close',refresh);c.on('error',()=>{});
     c.on('message',(t,p)=>recv(g,t,p));g.cl.push(c)}}
@@ -968,7 +974,7 @@ async function send(o){const g=G;if(!g?.key||!live())return false;
   await Promise.all(g.cl.filter(c=>c.connected).map(c=>new Promise(r=>{c.publish(g.top+id,m,{qos:0,retain:true,properties:{messageExpiryInterval:VIE}},()=>r());setTimeout(r,2000)})));return true}
 function push(force){
   if(!G||!share||!me||!nom)return;const now=Date.now(),dt=now-lastPush,mv=lastPos?Math.hypot((me.la-lastPos[0])*111320,(me.lo-lastPos[1])*K):1e9;
-  if(!live()||!force&&(dt<8000||mv<12&&dt<60000&&!(lastPos[2]>FLOU&&me.ac<=FLOU)))return;
+  if(!live()||!force&&(dt<15000||mv<15&&dt<120000&&!(lastPos[2]>FLOU&&me.ac<=FLOU)))return;
   lastPush=now;lastPos=[me.la,me.lo,me.ac];send({n:nom,la:+me.la.toFixed(5),lo:+me.lo.toFixed(5),ac:Math.round(me.ac||0),man:me.man?1:0})}
 async function recv(g,topic,p){
   const id=topic.slice(g.top.length);if(id==moi||!/^[\w-]{12}$/.test(id)||p.length<29||p.length>600)return;let o;
@@ -989,7 +995,7 @@ function refresh(){
     if(o.h!=h){o.h=h;o.mk.setIcon(L.divIcon({className:'pp'+(old?' old':''),iconSize:[34,34],html:h}))}
     o.mk.setLatLng([o.la,o.lo]);if(!map.hasLayer(o.mk))o.mk.addTo(map)}
   badge();if(view=='grp')group();if(view?.startsWith?.('p:'))person(view.slice(2),1)}
-setInterval(()=>{push();if(G)refresh()},15000);
+setInterval(()=>{if(document.hidden||!G)return;push();refresh()},30000);
 const far=o=>{if(!me)return'';const n=near([[[o.la,o.lo]]]);return{d:n.d,t:km(n.d),dir:dir(n)}};
 function group(){
   if(!G)return open(head('','Se retrouver sur les pistes','Chacun voit où sont les autres sur la carte')+'<p>Créez un groupe, puis envoyez le lien à vos proches. Seules les personnes qui ont ce lien voient les positions.</p><button class="btn m" data-a="gnew">Créer un groupe</button>','grp');
@@ -1020,7 +1026,7 @@ if(can){$('grp').hidden=false;
   if(h&&h!=st.get('g')&&share){share=false;st.set('share',null)} // nouveau groupe : on redemande l'accord
   if(/^[\w-]{22}$/.test(k||''))join(k).then(()=>{if(share&&nom)start();else if(h)group()});
   addEventListener('hashchange',()=>{const h=fromHash();if(h&&h!=G?.k){share=false;st.set('share',null);join(h).then(group)}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden||!G)return;G.cl.forEach(c=>{if(!c.connected)c.reconnect()});if(share){if(watch==null&&!me?.man)start();push(1)}refresh()})}
+  document.addEventListener('visibilitychange',()=>{if(!G)return;if(document.hidden)return G.cl.forEach(c=>c.end(true));G.cl.forEach(c=>{if(!c.connected)c.reconnect()});if(share){if(!suivi&&!me?.man)start();push(1)}refresh()})}
 
 }
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
